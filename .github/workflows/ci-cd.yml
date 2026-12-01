@@ -32,7 +32,7 @@ jobs:
       - name: Simpan image sebagai arsip
         run: podman save -o image.tar $LOCAL_IMAGE
       - name: Scan kerentanan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.18.0
         with:
           input: image.tar
           severity: CRITICAL,HIGH
@@ -45,3 +45,26 @@ jobs:
           name: image
           path: image.tar
           retention-days: 1
+  delivery:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download image hasil CI
+        uses: actions/download-artifact@v4
+        with:
+          name: image
+      - name: Load image
+        run: podman load -i image.tar
+      - name: Login ke Docker Hub
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$DOCKERHUB_TOKEN" | podman login docker.io \
+            -u ${{ vars.DOCKERHUB_USERNAME }} --password-stdin
+      - name: Beri tag dan push
+        run: |
+          podman tag $LOCAL_IMAGE $REMOTE_IMAGE:${{ github.sha }}
+          podman tag $LOCAL_IMAGE $REMOTE_IMAGE:latest
+          podman push $REMOTE_IMAGE:${{ github.sha }}
+          podman push $REMOTE_IMAGE:latest
