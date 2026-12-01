@@ -26,6 +26,9 @@ jobs:
       - name: Smoke test container
         run: |
           podman run -d --name smoke -p 8080:8080 localhost/myapp:test
-          sleep 10
+          sleep 5
+          echo "--- MULAI LOG CONTAINER ---"
+          podman logs smoke
+          echo "--- SELESAI LOG CONTAINER ---"
           curl -f http://localhost:8080/health
           podman rm -f smoke
