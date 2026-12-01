@@ -29,3 +29,5 @@ jobs:
           sleep 5
           podman exec smoke curl -f http://localhost:8080/health
           podman rm -f smoke
+
+          
